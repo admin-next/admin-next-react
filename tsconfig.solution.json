@@ -4,7 +4,7 @@
 {
   "files": [],
   "references": [
-    { "path": "./apps/website/admin-react/tsconfig.json" },
+    { "path": "./apps/website/admin/tsconfig.json" },
     { "path": "./tsconfig.json" },
     { "path": "./tooling/build/tsconfig.json" },
     { "path": "./tooling/lint/tsconfig.json" }

@@ -28,7 +28,7 @@ import { toRelativeSubdir } from './output-dir.ts';
 // 也让 Vite+ 相关 API 的升级影响面收敛到本包。
 
 // 仓库根目录：本文件位于 <root>/tooling/build/，上溯两级即根。
-// 不能用 process.cwd()，因为 `vp -C apps/website/admin-react build` 会把
+// 不能用 process.cwd()，因为 `vp -C apps/website/admin build` 会把
 // cwd 切到 app 目录，导致读不到放在仓库根的 .env* 文件。
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -146,7 +146,20 @@ function toSourcemap(value: string | undefined, mode: string): boolean | 'inline
   );
 }
 
-const imgResourcesTypeList = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.ico'];
+const imgResourcesTypeList = [
+  '.jpg',
+  '.jpeg',
+  '.jfif',
+  '.pjpeg',
+  '.pjp',
+  '.png',
+  '.apng',
+  '.gif',
+  '.webp',
+  '.avif',
+  '.svg',
+  '.ico',
+];
 
 // 构建期需要从产物中剔除的 console 方法名。
 //   - console.warn / console.error 是线上告警与错误上报入口，必须保留；
@@ -159,7 +172,7 @@ const consoleDebugFunctions = Object.keys(console)
   .map((key) => `console.${key}`);
 
 // 生成同一配置项在旧命名空间下的变量名，用于兼容读取并输出弃用警告。
-// 旧项目前缀是 ADMIN_NEXT_：
+// 旧版构建变量使用 APP_* 前缀：
 //   全局项 ADMIN_NEXT_REACT_OUT_DIR → APP_OUT_DIR
 //   app 项  ADMIN_NEXT_REACT_BASE    → APP_REACT_BASE
 // 因此 legacy 后缀由调用方提供：全局项只传变量后缀，app 项额外带 APP_ENV_KEY 段。

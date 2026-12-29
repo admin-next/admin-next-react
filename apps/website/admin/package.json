@@ -1,5 +1,5 @@
 {
-  "name": "admin-react",
+  "name": "@admin-next-react/admin",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
     "build": "vp build",
     "build:dev": "vp build --mode development",
     "build:staging": "vp build --mode staging",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "check": "vp check src index.html vite.config.ts tsconfig*.json package.json && tsc -b tsconfig.json --pretty false --force"
   },
   "dependencies": {
     "react": "catalog:react",

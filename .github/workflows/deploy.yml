@@ -62,12 +62,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "26.15.0"
+          node-version-file: .nvmrc
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: "12.29.0"
+          version: "12.31.0"
           run_install: false
 
       - name: Cache pnpm store
@@ -78,15 +78,63 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pnpm-
 
+      # ready 已在上一个 job 通过；这里解析与构建配置相同的输出目录和 base。
+      # 将解析结果写入环境，确保构建、校验和上传使用同一组配置。
+      - name: Resolve build and deploy paths
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_ENV"
+          import fs from 'node:fs';
+          const envFile = fs.readFileSync('.env', 'utf8');
+          const values = Object.fromEntries(
+            envFile
+              .split(/\\r?\\n/)
+              .map((line) => line.match(/^\\s*([A-Z0-9_]+)\\s*=\\s*(.*?)\\s*$/))
+              .filter(Boolean)
+              .map(([, key, value]) => [key, value]),
+          );
+
+          const outDir = values.ADMIN_NEXT_REACT_OUT_DIR || 'dist';
+          const normalizedOutDir = outDir.trim().replaceAll('\\\\', '/');
+          const outSegments = normalizedOutDir
+            .split('/')
+            .filter((segment) => segment !== '' && segment !== '.');
+          if (
+            normalizedOutDir.startsWith('/') ||
+            /^[A-Za-z]:/.test(normalizedOutDir) ||
+            outSegments.length === 0 ||
+            outSegments.includes('..')
+          ) {
+            throw new Error(`Invalid ADMIN_NEXT_REACT_OUT_DIR: ${JSON.stringify(outDir)}`);
+          }
+
+          const base = (values.ADMIN_NEXT_REACT_BASE || '').trim();
+          if (!base || base.includes('?') || base.includes('#')) {
+            throw new Error('ADMIN_NEXT_REACT_BASE must be a non-empty path without query/hash.');
+          }
+          const basePath = base.includes('://') ? new URL(base).pathname : base;
+          const normalizedBase = basePath.startsWith('./')
+            ? `/${basePath.slice(2)}`
+            : basePath.startsWith('/')
+              ? basePath
+              : `/${basePath}`;
+          const deployPrefix = normalizedBase.endsWith('/') ? normalizedBase : `${normalizedBase}/`;
+
+          console.log(`ADMIN_NEXT_REACT_OUT_DIR=${outSegments.join('/')}`);
+          console.log(`ADMIN_NEXT_REACT_BASE=${deployPrefix}`);
+          console.log(`DEPLOY_OUT_DIR=${outSegments.join('/')}`);
+          console.log(`DEPLOY_BASE_PREFIX=${deployPrefix.slice(1)}`);
+          NODE
+
       # ready 已在上一个 job 通过；这里执行 app 的 production build。
       - name: Install dependencies and build
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
-          pnpm exec vp run --filter "./apps/website/admin-react" --fail-if-no-match build
+          pnpm exec vp run --filter "./apps/website/admin" --fail-if-no-match build
 
       # 确认构建目录存在且包含入口文件，避免路径配置错误时继续部署。
       - name: Verify build output
-        run: test -s apps/website/admin-react/dist/index.html
+        run: test -s "apps/website/admin/${DEPLOY_OUT_DIR}/index.html"
 
       # 下载腾讯云 COS CLI。凭据不在此步骤中输出，也不写入仓库文件。
       - name: Install coscli
@@ -115,6 +163,6 @@ jobs:
           ./coscli config set --secret_id "$SECRET_ID" --secret_key "$SECRET_KEY"
           ./coscli config add -b "$BUCKET" -r "$REGION" -a deploy-bucket
 
-      # 同步构建产物到 COS 根目录下的 react/ 目录。--delete 会删除目标位置已不存在于本地产物的文件。
+      # 使用与 ADMIN_NEXT_REACT_BASE 对应的 COS 前缀；--delete 只作用于该站点目录。
       - name: Sync build output to COS
-        run: ./coscli sync apps/website/admin-react/dist/ cos://deploy-bucket/react/ -r --delete --force
+        run: ./coscli sync "apps/website/admin/${DEPLOY_OUT_DIR}/" "cos://deploy-bucket/${DEPLOY_BASE_PREFIX}" -r --delete --force

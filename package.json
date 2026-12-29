@@ -5,19 +5,22 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "ready": "vp run deps:check:peers && vp run lint:config && vp check && vp run check:packages && vp run check:tooling",
     "fmt": "vp fmt",
+    "ready": "vp run check:business && vp run check:infra",
+    "check:business": "vp run --filter \"./apps/**\" --fail-if-no-match check",
+    "check:infra": "vp run deps:check:peers && vp run lint:config && vp check tooling packages .github AGENTS.md README.md SCRIPTS.md LICENSE .editorconfig .gitattributes .gitignore .npmrc .nvmrc .env .env.development .env.production .env.staging && vp run check:packages && vp run check:tooling",
     "deps:check:peers": "pnpm install --frozen-lockfile --strict-peer-dependencies",
     "lint:config": "node tooling/scripts/validate-lint-config.mjs",
     "check:packages": "node tooling/scripts/check-packages.mjs && vp run --filter \"./packages/*\" check",
     "check:tooling": "vp run typecheck && vp test --run tooling",
     "typecheck": "node tooling/scripts/validate-tsconfig-solution.mjs && tsc -b tsconfig.solution.json",
-    "build:app": "vp run ready && vp run --filter \"./apps/website/admin-react\" --fail-if-no-match build",
-    "build:app:dev": "vp run ready && vp run --filter \"./apps/website/admin-react\" --fail-if-no-match build:dev",
-    "build:app:staging": "vp run ready && vp run --filter \"./apps/website/admin-react\" --fail-if-no-match build:staging",
-    "dev:app": "vp run ready && vp run --filter \"./apps/website/admin-react\" --fail-if-no-match dev",
-    "deps:add": "vp add --save-catalog --filter \"./apps/website/admin-react\"",
-    "deps:add:dev": "vp add -D --save-catalog --filter \"./apps/website/admin-react\"",
+    "build:app": "vp run ready && vp run --filter \"./apps/website/admin\" --fail-if-no-match build",
+    "build:app:dev": "vp run ready && vp run --filter \"./apps/website/admin\" --fail-if-no-match build:dev",
+    "build:app:staging": "vp run ready && vp run --filter \"./apps/website/admin\" --fail-if-no-match build:staging",
+    "preview:app": "vp run --filter \"./apps/website/admin\" --fail-if-no-match preview",
+    "dev:app": "vp run ready && vp run --filter \"./apps/website/admin\" --fail-if-no-match dev",
+    "deps:add": "vp add --save-catalog --filter \"./apps/website/admin\"",
+    "deps:add:dev": "vp add -D --save-catalog --filter \"./apps/website/admin\"",
     "deps:check": "vp outdated -r",
     "deps:up": "vp update -r",
     "deps:up:major": "vp update -r -i --latest"
@@ -33,12 +36,12 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.29.0",
+      "version": "12.31.0",
       "onFail": "download"
     }
   },
   "engines": {
-    "node": ">=26.15.0"
+    "node": ">=26.15.1"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.31.0"
 }

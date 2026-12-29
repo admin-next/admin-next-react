@@ -257,8 +257,8 @@ describe('resolveSharedConfig', () => {
   it('ignores unrelated per-app namespace keys', () => {
     const config = resolve('production', {
       ...sharedEnv,
-      ADMIN_NEXT_REACT_ADMIN_REACT_BASE: '/admin-react/',
-      ADMIN_NEXT_REACT_ADMIN_REACT_DEV_PORT: '9000',
+      ADMIN_NEXT_REACT_ADMIN_BASE: '/admin-react/',
+      ADMIN_NEXT_REACT_ADMIN_DEV_PORT: '9000',
     });
 
     expect(config.base).toBe('/react/');

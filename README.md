@@ -11,23 +11,23 @@ Vite+ 驱动的开源后台管理模板 monorepo，专注 React 19 技术栈。�
 
 ## 目录结构
 
-| 路径                       | 说明                                                                  |
-| -------------------------- | --------------------------------------------------------------------- |
-| `apps/website/admin-react` | React 19 管理端（当前唯一 app）                                       |
-| `packages/*`               | 共享包占位（源码映射，不单独构建；每个包需提供 `check` 脚本）         |
-| `tooling/build`            | 共享 Vite 构建配置与 Vite+ API 统一出口                               |
-| `tooling/tsconfig`         | 共享 TypeScript 预设（base / web / node），app 与包统一继承           |
-| `tooling/lint`             | 根 Oxlint 配置模块（patterns / rules / typescript-rules / overrides） |
-| `tooling/scripts`          | 工具链校验脚本（lint/fmt schema、packages check 脚本校验）            |
+| 路径                 | 说明                                                                  |
+| -------------------- | --------------------------------------------------------------------- |
+| `apps/website/admin` | React 19 管理端（当前唯一 app）                                       |
+| `packages/*`         | 共享包占位（源码映射，不单独构建；每个包需提供 `check` 脚本）         |
+| `tooling/build`      | 共享 Vite 构建配置与 Vite+ API 统一出口                               |
+| `tooling/tsconfig`   | 共享 TypeScript 预设（base / web / node），app 与包统一继承           |
+| `tooling/lint`       | 根 Oxlint 配置模块（patterns / rules / typescript-rules / overrides） |
+| `tooling/scripts`    | 工具链校验脚本（lint/fmt schema、packages check 脚本校验）            |
 
 ## 环境要求
 
-| 工具       | 版本        | 说明                                                                    |
-| ---------- | ----------- | ----------------------------------------------------------------------- |
-| Node.js    | `>=26.15.0` | [`.nvmrc`](./.nvmrc) 与 `engines.node`                                  |
-| pnpm       | `12.29.0`   | 顶层 `packageManager` + `devEngines.packageManager`（保留自动下载兜底） |
-| TypeScript | `~7.0.2`    | 根 devDependencies（全局基线），版本由 catalog 锁定                     |
-| Vite+ `vp` | `1.10.0`    | 根 catalog 精确锁定；全局安装可选                                       |
+| 工具       | 版本      | 说明                                                                    |
+| ---------- | --------- | ----------------------------------------------------------------------- |
+| Node.js    | `26.15.1` | [`.nvmrc`](./.nvmrc) 与 `engines.node`                                  |
+| pnpm       | `12.31.0` | 顶层 `packageManager` + `devEngines.packageManager`（保留自动下载兜底） |
+| TypeScript | `~7.1.2`  | 根 devDependencies（全局基线），版本由 catalog 锁定                     |
+| Vite+ `vp` | `1.12.0`  | 根 catalog 精确锁定；全局安装可选                                       |
 
 本项目使用项目级本地 CLI（根 `devDependencies` 的 `vite-plus`），全局安装 `vp` 非必需；如需跨项目直接使用 `vp`，可执行：
 
@@ -43,46 +43,50 @@ pnpm install
 pnpm exec vp run dev:app
 ```
 
-`dev:app` 会先执行 `ready` 门禁，通过后再启动开发服务器。
+`dev:app` 会先执行 `ready` 聚合门禁，通过后再启动开发服务器。
 
-| App         | dev 端口 | preview 端口 | base      |
-| ----------- | -------- | ------------ | --------- |
-| admin-react | 8888     | 6280         | `/react/` |
+| App   | dev 端口 | preview 端口 | base      |
+| ----- | -------- | ------------ | --------- |
+| admin | 8888     | 6280         | `/react/` |
 
 端口与 base 由根 `.env` 中的 `ADMIN_NEXT_REACT_*` 决定（`.env` 是唯一来源；当前项目只有一个 React app，命名空间固定）。开发服务器和 preview 分别使用 `ADMIN_NEXT_REACT_DEV_HOST`、`ADMIN_NEXT_REACT_PREVIEW_HOST`；preview 默认仅监听本机。
 
 ## 常用命令
 
-| 命令                                 | 说明                                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `pnpm exec vp run dev:app`           | 先执行完整门禁，再启动 React app                                                            |
-| `pnpm exec vp check`                 | fmt + lint（typecheck 由 `typecheck` / `check:tooling` 负责）                               |
-| `pnpm exec vp run check:packages`    | 校验 packages/* 的检查入口并执行                                                            |
-| `pnpm exec vp run typecheck`         | 类型检查（tsconfig.solution.json 引用的所有项目）                                           |
-| `pnpm exec vp run build:app`         | 先执行完整门禁，再构建 React（production）                                                  |
-| `pnpm exec vp run build:app:dev`     | 先执行完整门禁，再构建 React（development，`.env.development`）                             |
-| `pnpm exec vp run build:app:staging` | 先执行完整门禁，再构建 React（staging，`.env.staging`）                                     |
-| `pnpm exec vp run lint:config`       | 校验 Oxlint/Oxfmt 配置与 schema（含 options/settings）                                      |
-| `pnpm exec vp test --run tooling`    | 运行 tooling 下的构建配置与 schema 校验器测试                                               |
-| `pnpm exec vp run ready`             | 完整门禁：严格依赖、fmt/lint、配置、packages、workspace 类型检查和 tooling 测试，不构建产物 |
+| 命令                                 | 说明                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `pnpm exec vp run check:business`    | 仅检查 `apps/**` 应用的格式、lint 与 TypeScript，不构建产物                      |
+| `pnpm exec vp run check:infra`       | 检查根级工程化规范、peer 依赖、lint 配置、共享包、根/tooling 类型与 tooling 测试 |
+| `pnpm exec vp run ready`             | 顺序聚合业务门禁与基建门禁；不构建产物                                           |
+| `pnpm exec vp run check:packages`    | 校验 packages/* 的检查入口并执行                                                 |
+| `pnpm exec vp run check:tooling`     | 类型检查与 tooling 测试                                                          |
+| `pnpm exec vp run build:app`         | 先执行 ready，再构建 React（production）                                         |
+| `pnpm exec vp run build:app:dev`     | 先执行 ready，再构建 React（development，`.env.development`）                    |
+| `pnpm exec vp run build:app:staging` | 先执行 ready，再构建 React（staging，`.env.staging`）                            |
+| `pnpm exec vp run preview:app`       | 启动 app preview 服务器，预览已有 build 产物（需先构建）                         |
+| `pnpm exec vp run lint:config`       | 校验 Oxlint/Oxfmt 配置与 schema（含 options/settings）                           |
+| `pnpm exec vp test --run tooling`    | 运行 tooling 下的构建配置与 schema 校验器测试                                    |
 
-> `ready` 只负责门禁检查，不生成构建产物。所有 `build:app*` 命令都会先执行 `ready`；任一门禁失败时，构建不会继续。`check` 覆盖格式与 lint，`check:tooling` 覆盖 solution references 校验、workspace 类型检查和 tooling 测试。
+`ready` 仅按顺序聚合 `check:business` 与 `check:infra`，不生成构建产物。业务门禁覆盖 `apps/**` 的格式、lint 与 TS 项目；基建门禁覆盖全局配置、严格 peer、共享包检查、根与 tooling 类型检查和 tooling 测试。所有 `build:app*` 命令都会先执行 `ready`，再单独构建。
 
 补充检查入口：
 
-- `check:tooling`：执行根 `tsconfig.solution.json` 汇总的 `typecheck`，并运行 `vp test --run tooling`。
-- `deps:check:peers`：`pnpm install --frozen-lockfile --strict-peer-dependencies`，新增 Vite 插件后做一次严格 peer 校验。
+- `check:tooling`：执行根 TypeScript solution references 检查和 workspace 类型检查，并运行 tooling 测试；作为 `check:infra` 的内部步骤。
+- `deps:check:peers`：`pnpm install --frozen-lockfile --strict-peer-dependencies`，作为基建门禁的一部分。
 
 ## 构建模式
 
-- `vp run ready`：只运行完整门禁检查，不生成构建产物。
+- `pnpm exec vp run ready`：只运行完整业务与基建门禁，不生成构建产物。
 - `vp run build:app`：先运行 `ready`，再构建 React（production）。
 - `vp run build:app:dev`：先运行 `ready`，再构建 React（development，读取 `.env.development`）。
 - `vp run build:app:staging`：先运行 `ready`，再构建 React（staging，读取 `.env.staging`）。
+- `pnpm exec vp run preview:app`：预览已构建产物，不自动执行 ready 或 build；启动前需先运行 `build:app*` 中对应模式。
 - 各构建命令使用 `--fail-if-no-match`，没有匹配的 app 时直接失败，不会静默跳过。
 - sourcemap 默认按 mode 分档：production 不生成、staging `hidden`、development 全量；可用 `ADMIN_NEXT_REACT_BUILD_SOURCEMAP`（`hidden` / `inline` / `true` / `false`）覆盖。
 - `packages/*` 以 TS 源码直接消费，不单独构建；每个包必须声明 `check` 脚本或 Vite Task `check`，并在 `package.json` 的 `adminNextReact.runtime` 声明 `browser` 或 `node`，由 lint 应用对应的运行环境约束。当前 `check:packages` 只负责扫描 `packages/*`，不负责 `apps/**` 或 `tooling/*`。
-- `typecheck` 覆盖所有 TypeScript project references：app、根配置与 tooling；新增 app 或 tooling TypeScript 项目时，将其加入根 `tsconfig.solution.json` 的 references。`check:tooling` 在此基础上运行 `vp test --run tooling`，`ready` 会一并校验；自定义输出目录（`ADMIN_NEXT_REACT_OUT_DIR`）由 lint/fmt 自动读取并复用构建侧路径校验，非法路径或 glob 元字符会直接失败。
+- `check:business` 通过 workspace filter 只运行 `apps/**` app 的静态检查，不包含 build；app 增加检查内容时应更新对应 workspace 的 `check` 脚本。
+- `check:infra` 负责根配置与工程化检查；`check:packages` 只扫描 `packages/*`，`check:tooling` 覆盖 solution references、workspace 类型检查和 tooling 测试。
+- `typecheck` 覆盖所有 TypeScript project references：app、根配置与 tooling；新增 app 或 tooling TypeScript 项目时，将其加入根 `tsconfig.solution.json` 的 references。自定义输出目录（`ADMIN_NEXT_REACT_OUT_DIR`）由 lint/fmt 自动读取并复用构建侧路径校验，非法路径或 glob 元字符会直接失败。
 
 ## 配置与约定
 
@@ -97,13 +101,13 @@ pnpm exec vp run dev:app
 - 项目当前只维护一个 React app，`createSharedConfig` 不再接收 `name`；构建期变量固定读取 `ADMIN_NEXT_REACT_*`。新增 app 时再显式设计命名空间，不要复用隐式特例。
 - TypeScript 配置统一继承 [tooling/tsconfig](./tooling/tsconfig)（`@admin-next-react/tsconfig`）的 `base` / `web` / `node` 预设；app 只保留 jsx、paths、include 等差异项。项目采用目录级 TypeScript solution 约定：每个独立工程使用目录下的 `tsconfig.json` 作为 solution 项目入口；`tsconfig.app.json`、`tsconfig.node.json` 等是被该入口引用的子项目，不直接加入根 `tsconfig.solution.json`。新增独立 TypeScript 工程时必须提供并登记自己的 `tsconfig.json`。
 - 根 `.env*` 为全仓库共享：`VITE_*` 会进入客户端产物（禁止存放密钥）；构建期/开发服务器配置统一使用 `ADMIN_NEXT_REACT_*`，不会进入客户端。本地覆盖使用 `.env.local`（已被忽略）。旧版 `APP_*` 构建变量仍会兼容读取；`VITE_*` 不再作为构建变量读取，避免构建配置进入客户端产物。`VITE_REQUEST_SERVER_URL` 当前作为公开 API 地址示例提供，尚未接入 API client，不应写入 token 或其他敏感信息。
-- `packages/*` 是源码映射的共享包，不单独构建；每个共享包必须提供 `check` 脚本或 Vite Task `check`，并声明 `adminNextReact.runtime` 为 `browser` 或 `node`。`check:packages` 只扫描 `packages/*`；`apps/**` 和 `tooling/*` 分别由 app build、`typecheck`、`check:tooling` 覆盖。共享包还必须有 `src` 目录，并在 `exports` 中指向 `./src`。
+- `check:packages` 只负责扫描 `packages/*`；`apps/**` 由 `check:business` 覆盖，`tooling/*` 和根配置由 `check:infra` 覆盖。
 - 项目使用 Oxlint + Oxfmt，不引入 ESLint；React / JSX 由 `react` / `react-perf` / `jsx-a11y` 插件覆盖。
 
 app 级增量配置的推荐写法：
 
 ```ts
-// apps/website/admin-react/vite.config.ts
+// apps/website/admin/vite.config.ts
 export default defineConfig(({ mode }) =>
   mergeConfig(createSharedConfig(mode), {
     plugins: lazyPlugins(() => [react()]),
